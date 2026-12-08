@@ -19,6 +19,16 @@ cargo deny check
 
 CI runs the same checks on Linux, macOS and Windows. Never disable a check to get green.
 
+## Coverage
+
+```sh
+rustup component add llvm-tools-preview
+cargo install --locked cargo-llvm-cov
+cargo llvm-cov --workspace --all-features --summary-only
+```
+
+The Coverage workflow fails if `kdf.rs`, `header.rs`, `crypto.rs` or `storage.rs` drops below 90% line coverage, and uploads `lcov.info` as a build artifact.
+
 ## Fuzzing
 
 `fuzz/` holds a [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) target for the vault header parser. It needs the nightly toolchain and is its own workspace, so the commands above never build it:
