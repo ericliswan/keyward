@@ -23,7 +23,7 @@ Direct dependencies of `pwv-core`, as locked in `Cargo.lock`:
 | `rand` | 0.10.4 | OS random number generator, password generator |
 | `secrecy` | 0.10.3 | Master password handling |
 | `zeroize` | 1.9.2 | Wiping keys and plaintext from memory |
-| `serde` / `serde_json` | 1.0.229 / 1.0.157 | Vault serialisation |
+| `serde` / `serde_json` | 1.0.230 / 1.0.157 | Vault serialisation |
 | `uuid` | 1.29.3 | Entry IDs |
 | `time` | 0.3.55 | Entry timestamps |
 | `thiserror` | 2.0.21 | Error type |
