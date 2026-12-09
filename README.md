@@ -28,7 +28,7 @@ Direct dependencies of `pwv-core`, as locked in `Cargo.lock`:
 | `time` | 0.3.55 | Entry timestamps |
 | `thiserror` | 2.0.21 | Error type |
 | `directories` | 6.0.0 | Default vault path |
-| `sha2` | 0.11.1 | Clipboard fingerprint (SHA-256) |
+| `sha2` | 0.11.3 | Clipboard fingerprint (SHA-256) |
 | `tempfile` | 3.27.0 | Atomic saves |
 
 Tests also use `proptest` 1.12.0 and `hex-literal` 1.1.0. The header parser is fuzzed with `cargo-fuzz` 0.13.2 and `libfuzzer-sys` 0.4.13 (see [CONTRIBUTING.md](CONTRIBUTING.md#fuzzing)).
@@ -41,7 +41,7 @@ Direct dependencies of `pwv-cli` (the `pwv` binary), besides `pwv-core`:
 | `rpassword` | 7.5.5 | Hidden password prompts |
 | `zxcvbn` | 3.1.2 | Master-password strength check |
 | `arboard` | 3.7.0 | Clipboard access |
-| `ctrlc` | 3.5.3 | Clearing the clipboard on Ctrl-C |
+| `ctrlc` | 3.5.4 | Clearing the clipboard on Ctrl-C |
 | `secrecy` / `zeroize` | 0.10.3 / 1.9.2 | Secret handling |
 | `time` | 0.3.55 | Entry timestamps |
 | `anyhow` | 1.0.105 | Error reporting |
