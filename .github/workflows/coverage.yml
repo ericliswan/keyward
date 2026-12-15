@@ -38,7 +38,7 @@ jobs:
                       | {file: .filename, pct: .summary.lines.percent}]
                      | (.[] | "\(.pct | floor)%  \(.file)"),
                        (length == 4 and all(.pct >= 90))' -r
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: lcov
           path: lcov.info
