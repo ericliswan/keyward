@@ -14,6 +14,7 @@ use clap::Parser;
 const EXIT_AUTH: u8 = 3;
 
 fn main() -> ExitCode {
+    disable_core_dumps();
     // clap exits with 2 on usage errors and 0 for --help and --version.
     match commands::run(cli::Cli::parse()) {
         Ok(()) => ExitCode::SUCCESS,
@@ -23,6 +24,22 @@ fn main() -> ExitCode {
         }
     }
 }
+
+/// Stops the OS writing a core file, which would contain the decrypted vault, if `pwv` crashes.
+/// Release builds abort on panic, so without this a panic could leave secrets on disk. Best
+/// effort: a failure is reported but does not stop the command.
+#[cfg(unix)]
+fn disable_core_dumps() {
+    // Soft and hard limit both 0, so nothing later in the process can raise it again.
+    if let Err(err) = rlimit::setrlimit(rlimit::Resource::CORE, 0, 0) {
+        eprintln!("warning: could not disable core dumps: {err}");
+    }
+}
+
+/// Windows writes crash dumps only when Windows Error Reporting is configured to; see
+/// `docs/THREAT_MODEL.md`.
+#[cfg(not(unix))]
+fn disable_core_dumps() {}
 
 /// `3` for any `pwv-core` error about the vault's contents, `1` for everything else,
 /// including I/O errors such as a missing vault file.
@@ -57,6 +74,13 @@ mod tests {
         let io = Error::Io(std::io::ErrorKind::NotFound.into());
         assert_eq!(exit_code(&io.into()), 1);
         assert_eq!(exit_code(&anyhow::anyhow!("no such entry")), 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn core_dumps_are_disabled() {
+        disable_core_dumps();
+        assert_eq!(rlimit::getrlimit(rlimit::Resource::CORE).unwrap(), (0, 0));
     }
 
     #[test]
