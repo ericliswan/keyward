@@ -21,3 +21,7 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+# Release binaries built by dist use the release profile above unchanged.
+[profile.dist]
+inherits = "release"
