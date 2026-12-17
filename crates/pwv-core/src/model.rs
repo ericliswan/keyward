@@ -12,6 +12,9 @@ use crate::error::{Error, Result};
 /// The only plaintext schema version this build reads and writes.
 pub const SCHEMA_VERSION: u32 = 1;
 
+/// [`Vault::to_json`] pads the plaintext to a multiple of this many bytes (1 KiB).
+pub const PAD_BLOCK: usize = 1024;
+
 /// The decrypted vault.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Vault {
@@ -74,14 +77,21 @@ impl Default for Vault {
 }
 
 impl Vault {
-    /// Serialises the vault to the JSON plaintext.
+    /// Serialises the vault to the JSON plaintext, padded with trailing spaces to a whole number
+    /// of [`PAD_BLOCK`]-byte blocks so the encrypted file's size reveals the number of entries
+    /// only roughly. JSON allows trailing whitespace, so [`Vault::from_json`] needs no unpadding
+    /// step and unpadded vaults written by older versions still load.
     ///
     /// # Errors
     /// [`Error::Serde`] if serialisation fails.
     pub fn to_json(&self) -> Result<Zeroizing<Vec<u8>>> {
-        serde_json::to_vec(self)
-            .map(Zeroizing::new)
-            .map_err(|_| Error::Serde)
+        let json = Zeroizing::new(serde_json::to_vec(self).map_err(|_| Error::Serde)?);
+        let len = json.len().next_multiple_of(PAD_BLOCK);
+        // A fresh buffer of the final size: growing `json` in place could leave an unwiped copy.
+        let mut padded = Zeroizing::new(Vec::with_capacity(len));
+        padded.extend_from_slice(&json);
+        padded.resize(len, b' ');
+        Ok(padded)
     }
 
     /// Parses the JSON plaintext.
@@ -200,6 +210,29 @@ mod tests {
         assert_eq!(e.password.expose(), "hunter2");
         assert_eq!(e.notes.expose(), "recovery codes");
         assert_eq!(e.updated_at, NOW);
+    }
+
+    #[test]
+    fn json_is_padded_to_whole_blocks_and_still_parses() {
+        let mut vault = Vault::default();
+        // Enough entries to cross at least one block boundary.
+        for n in 0..12 {
+            let json = vault.to_json().unwrap();
+            assert_eq!(json.len() % PAD_BLOCK, 0, "{n} entries");
+            let end = json.iter().rposition(|&b| b != b' ').unwrap() + 1;
+            assert!(json.len() - end < PAD_BLOCK, "more padding than needed");
+            assert_eq!(json[..end], serde_json::to_vec(&vault).unwrap());
+            assert_eq!(Vault::from_json(&json).unwrap().entries.len(), n);
+            vault.insert(entry("example.com"));
+        }
+        assert!(vault.to_json().unwrap().len() > PAD_BLOCK);
+    }
+
+    /// Vaults written before padding existed (v0.5 and earlier) still load.
+    #[test]
+    fn unpadded_json_still_loads() {
+        let vault = Vault::from_json(br#"{"schema_version":1,"entries":[]}"#).unwrap();
+        assert!(vault.entries.is_empty());
     }
 
     #[test]
