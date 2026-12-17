@@ -43,6 +43,7 @@ All integers are little-endian.
   {"schema_version":1,"entries":[{"id":"<uuid v4>","site":"","username":"","password":"","notes":"","created_at":"<RFC 3339>","updated_at":"<RFC 3339>"}]}
   ```
 
+- Before encryption the JSON is padded with trailing spaces to a multiple of 1024 bytes (`PAD_BLOCK`). XChaCha20-Poly1305 is a stream cipher, so without padding the file size would track the JSON length exactly; with it, a vault file is always `59 + 1024·k + 16` bytes and the size reveals the amount stored only to within one block (a few typical entries). JSON allows trailing whitespace, so reading needs no unpadding step and vaults written by v0.5 and earlier, which are unpadded, still load. The padding is inside the ciphertext, so the header and `format_version` are unchanged.
 - The **salt** changes only on `init` and `change-master`. The **nonce** is generated with the OS random number generator on every save; 24 random bytes make a repeat negligible.
 - Saving writes a temporary file in the same directory and renames it over the vault, so a crash never leaves a half-written vault. The previous version is kept as `<vault>.bak`.
 - `change-master` re-encrypts under a new salt and the current default KDF parameters, so it also upgrades vaults made with older defaults. Its `.bak` is the previous file, still under the old password.
@@ -110,3 +111,9 @@ The target is an unlock of 0.5–1 s. `cargo run --release --example kdf_bench` 
 - **Ctrl-C** (and SIGTERM or SIGHUP) clears at once. The handler only sets a flag, and the countdown checks it every 100 ms. The handler is installed after the prompts, so Ctrl-C at a prompt still just quits. `kill -9`, a crash or a power cut leave the password on the clipboard.
 - **History.** The copy carries each platform's "don't record this" hint: the nspasteboard.org concealed type on macOS, exclude-from-monitoring (history and cloud clipboard) on Windows, and KDE's `x-kde-passwordManagerHint` on Linux. These are conventions that a history tool may ignore. Wayland-only sessions without XWayland are not supported.
 - Tests use an in-memory `Clipboard` and an injected sleep; no test touches the real clipboard.
+
+## Runtime hardening
+
+- **Core dumps** are disabled at startup on Unix by setting `RLIMIT_CORE` to 0, soft and hard, so a crash cannot write the decrypted vault into a core file. Release builds abort on panic, which would otherwise produce one wherever core dumps are enabled. Failure to set the limit is a warning, not an error. On Windows, crash dumps are written only if Windows Error Reporting has been configured to collect them; `pwv` does not change that setting.
+- **File permissions.** The vault and `<vault>.bak` are written with mode 0600 on Unix. If the vault has any group or other permission bits when it is opened, `pwv` warns on stderr before asking for the password; the next save writes it back as 0600. On Windows, `pwv` neither sets nor checks ACLs: the default location under the user profile inherits ACLs that exclude other ordinary users, but a vault placed in a shared folder gets that folder's permissions.
+- **Not done:** locking memory pages (`mlock`) so secrets never reach swap, and Linux's `PR_SET_DUMPABLE`, which would also stop same-user debuggers attaching. Both need `unsafe` code or another platform-specific dependency for a defence that root, or malware running as the user, can still get around.

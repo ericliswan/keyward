@@ -158,7 +158,8 @@ fn restrict(path: &Path) -> io::Result<()> {
 
 #[cfg(not(unix))]
 fn restrict(_: &Path) -> io::Result<()> {
-    Ok(()) // shortcut: Windows relies on the user profile ACLs; tighten in the hardening PR
+    // Windows: inherited ACLs apply; `pwv` sets none (see docs/THREAT_MODEL.md).
+    Ok(())
 }
 
 /// Makes the rename itself durable.

@@ -42,6 +42,7 @@ Direct dependencies of `pwv-cli` (the `pwv` binary), besides `pwv-core`:
 | `zxcvbn` | 3.1.2 | Master-password strength check |
 | `arboard` | 3.7.0 | Clipboard access |
 | `ctrlc` | 3.5.4 | Clearing the clipboard on Ctrl-C |
+| `rlimit` | 0.12.0 | Disabling core dumps (Unix only) |
 | `secrecy` / `zeroize` | 0.10.3 / 1.9.2 | Secret handling |
 | `time` | 0.3.55 | Entry timestamps |
 | `anyhow` | 1.0.105 | Error reporting |
