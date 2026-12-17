@@ -580,9 +580,13 @@ fn tampered_truncated_or_foreign_files_exit_3() {
 fn warns_when_other_users_can_read_the_vault() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
-    let vault = dir.path().join("vault.pwv");
+    // A space in the name: the hint must not be a command that breaks when pasted.
+    let vault = dir.path().join("my vault.pwv");
     let mode = || fs::metadata(&vault).unwrap().permissions().mode() & 0o777;
-    let warning = format!("warning: other users can access {}", vault.display());
+    let warning = format!(
+        "warning: other users can access {}; restrict it with `chmod 600`\n",
+        vault.display()
+    );
     init(&vault, &[MASTER, MASTER], &[]).success();
     assert_eq!(mode(), 0o600);
     run(&vault, &["list"], &[MASTER])

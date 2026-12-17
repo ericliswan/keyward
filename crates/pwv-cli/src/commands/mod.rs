@@ -92,8 +92,9 @@ fn warn_if_shared(path: &Path) {
         return;
     };
     if meta.permissions().mode() & 0o077 != 0 {
+        // No ready-made command: pasting a path with spaces or quotes into a shell would break.
         eprintln!(
-            "warning: other users can access {0}; run `chmod 600 {0}`",
+            "warning: other users can access {}; restrict it with `chmod 600`",
             path.display()
         );
     }
