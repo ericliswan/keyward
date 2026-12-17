@@ -346,6 +346,9 @@ updates:
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "ci(deps)" }
+    # Added in PR #24: dist generates release.yml and rejects hand edits.
+    exclude-paths:
+      - ".github/workflows/release.yml"
 ```
 
 ### 6.3 `.github/pull_request_template.md`
