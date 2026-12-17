@@ -568,3 +568,31 @@ fn tampered_truncated_or_foreign_files_exit_3() {
         }
     }
 }
+
+/// Proves: `pwv` warns before unlocking when other users can read the vault, and every save
+/// writes the file back as owner-only (0600).
+#[cfg(unix)]
+#[test]
+#[cfg_attr(
+    not(feature = "insecure-test-kdf"),
+    ignore = "slow production KDF; run with --features insecure-test-kdf"
+)]
+fn warns_when_other_users_can_read_the_vault() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let vault = dir.path().join("vault.pwv");
+    let mode = || fs::metadata(&vault).unwrap().permissions().mode() & 0o777;
+    let warning = format!("warning: other users can access {}", vault.display());
+    init(&vault, &[MASTER, MASTER], &[]).success();
+    assert_eq!(mode(), 0o600);
+    run(&vault, &["list"], &[MASTER])
+        .success()
+        .stderr(predicate::str::contains("warning").not());
+
+    fs::set_permissions(&vault, fs::Permissions::from_mode(0o644)).unwrap();
+    run(&vault, &["list"], &[MASTER])
+        .success()
+        .stderr(predicate::str::starts_with(warning.as_str()));
+    run(&vault, &["add", "mail"], &[MASTER, "alice", "s3cret", ""]).success();
+    assert_eq!(mode(), 0o600);
+}
