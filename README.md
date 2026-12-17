@@ -20,7 +20,7 @@ Direct dependencies of `pwv-core`, as locked in `Cargo.lock`:
 | --- | --- | --- |
 | `argon2` | 0.6.0 | Argon2id key derivation |
 | `chacha20poly1305` | 0.11.0 | XChaCha20-Poly1305 encryption |
-| `rand` | 0.10.4 | OS random number generator, password generator |
+| `rand` | 0.10.5 | OS random number generator, password generator |
 | `secrecy` | 0.10.3 | Master password handling |
 | `zeroize` | 1.9.2 | Wiping keys and plaintext from memory |
 | `serde` / `serde_json` | 1.0.230 / 1.0.157 | Vault serialisation |
