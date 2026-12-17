@@ -83,6 +83,7 @@ When several entries match `<site>`, list them with an index and ask which one.
   ```json
   {"schema_version":1,"entries":[{"id":"<uuid v4>","site":"","username":"","password":"","notes":"","created_at":"<RFC 3339>","updated_at":"<RFC 3339>"}]}
   ```
+- Before encryption the JSON is padded with trailing spaces to a multiple of 1024 bytes (`PAD_BLOCK`), so the file size reveals the entry count only roughly. JSON allows trailing whitespace, so older unpadded vaults still load; the header is unchanged.
 - **Salt** changes only on `init` and `change-master`. **Nonce** changes on every save.
 
 ### KDF parameters

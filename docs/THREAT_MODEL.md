@@ -27,7 +27,7 @@ This is a draft written before any code. The final version, with each claim link
 ## In scope
 
 - Confidentiality and integrity of the vault file at rest.
-- Not leaking secrets through arguments, environment variables, logs, errors or crash output (core dumps are disabled on Unix).
+- Not leaking secrets through arguments, environment variables, logs, errors or crash output (core files are disabled on Unix; crash handlers are a known limitation).
 - Clearing secrets from memory where Rust lets us (`zeroize`, `secrecy`).
 
 ## Out of scope
@@ -51,6 +51,7 @@ This is a draft written before any code. The final version, with each claim link
 - Killing `pwv` with `SIGKILL`, or a crash, during the countdown leaves the password on the clipboard.
 - Copies of secrets made by `serde_json`, the terminal, the clipboard or the OS cannot all be wiped.
 - Modification time is visible, and the file size reveals how much is stored to within 1 KiB.
-- On Windows, `pwv` does not set or check ACLs, and whether a crash writes a dump depends on Windows Error Reporting settings.
+- On Windows, `pwv` does not set or check ACLs, and does not opt out of Windows Error Reporting, which may save a crash dump holding the vault key and send it to Microsoft.
+- On Linux, a crash handler that `core_pattern` pipes dumps to receives the dump despite the zero core-size limit. `systemd-coredump` honours the limit; other handlers may not.
 - Secrets in memory can reach swap or a hibernation file; `pwv` does not lock memory pages.
 - Changing the master password does not re-encrypt older copies. `<vault>.bak` still opens with the old password until the next save, and so do any copies the user made. `pwv change-master` says so; delete them if the old password may have leaked.
