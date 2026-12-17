@@ -9,8 +9,8 @@
 use std::fs;
 
 use proptest::prelude::*;
-use pwv_core::header::Header;
-use pwv_core::model::{Entry, SecretText};
+use pwv_core::header::{HEADER_LEN, Header, TAG_LEN};
+use pwv_core::model::{Entry, PAD_BLOCK, SecretText};
 use pwv_core::storage;
 use secrecy::SecretString;
 use time::OffsetDateTime;
@@ -114,4 +114,27 @@ fn two_saves_produce_different_nonces_and_ciphertexts() {
     assert_eq!(h1.salt, h2.salt);
     assert_ne!(h1.nonce, h2.nonce);
     assert_ne!(c1, c2);
+}
+
+/// README claim: the file size reveals the number of entries only to within a 1 KiB block,
+/// because the plaintext is padded before encryption.
+#[test]
+fn small_vaults_have_the_same_file_size() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("vault.pwv");
+    let mut unlocked = storage::create(&path, &password(PASSWORD)).unwrap();
+    let mut sizes = Vec::new();
+    for _ in 0..3 {
+        unlocked.save().unwrap();
+        sizes.push(fs::metadata(&path).unwrap().len());
+        unlocked.vault.insert(Entry::new(
+            "example.com".to_owned(),
+            "alice".to_owned(),
+            SecretText::from("hunter2".to_owned()),
+            SecretText::default(),
+            OffsetDateTime::UNIX_EPOCH,
+        ));
+    }
+    let one_block = u64::try_from(HEADER_LEN + PAD_BLOCK + TAG_LEN).unwrap();
+    assert_eq!(sizes, [one_block; 3]);
 }
