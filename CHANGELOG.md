@@ -1,3 +1,53 @@
+## [1.0.0] - 2026-12-17
+
+### Bug Fixes
+
+- *(deps)* Update serde from yanked 1.0.229 to 1.0.230
+- *(cli)* Suggest chmod without an unquoted path
+
+### Documentation
+
+- Explain how to run and reproduce the header fuzzer
+- Sync readme dependency versions with Cargo.lock
+- Add coverage badge and explain how to measure coverage
+- Sync readme dependency versions after #63
+- Sync readme rand version after dependabot #69
+- Document padding, core dumps and the permission warning
+- Correct crash dump claims for linux handlers and windows
+- Finalise threat model and link each mitigation to its test
+- Rewrite readme for v1 with quick start and command reference
+- Add vhs demo script and recorded gif
+- Document the release steps
+
+### Testing
+
+- *(header)* Fuzz header parser with cargo-fuzz
+- *(core)* Small vaults produce files of identical size
+
+### Maintenance
+
+- Run the header fuzzer for 60 seconds on parser changes
+- *(deps)* Bump the rust-deps group across 1 directory with 7 updates
+- *(deps)* Replace yanked pin-project-lite 0.2.17
+- Add llvm-cov job that uploads an lcov report
+- Gate each core crypto module at 90% line coverage
+- *(deps)* Bump the rust-deps group across 1 directory with 2 updates
+- Remove trailing blank line from ci.yml
+- *(deps)* Bump actions/upload-artifact from 4 to 7
+- *(deps)* Bump rand from 0.10.4 to 0.10.5 in the rust-deps group
+- *(release)* Add cargo-dist config for five targets
+- *(release)* Add dist release workflow
+- Keep dependabot away from the generated release workflow
+
+### Security
+
+- *(deps)* Bump serde_json to 1.0.157
+- *(deps)* Bump zxcvbn to 3.1.2, dropping chrono
+- *(core)* Pad vault plaintext to a multiple of 1 KiB
+- *(cli)* Disable core dumps at startup on unix
+- *(cli)* Warn when other users can access the vault file
+- *(core)* Serialise the vault straight into its padded buffer
+
 ## [0.5.0] - 2026-11-07
 
 ### Features
