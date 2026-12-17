@@ -77,9 +77,31 @@ fn unlock(path: &Path, prompt: &mut Prompter<impl BufRead>) -> Result<UnlockedVa
     if !path.try_exists()? {
         bail!("no vault at {}; run `pwv init` first", path.display());
     }
+    warn_if_shared(path);
     let password = prompt.secret("Master password")?;
     Ok(pwv_core::storage::unlock(path, &password)?)
 }
+
+/// Warns on stderr when other users have any access to the vault file. `pwv` always writes it
+/// as 0600, so a wider mode means something else changed or copied it.
+#[cfg(unix)]
+fn warn_if_shared(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    // An unreadable file is reported by the unlock that follows.
+    let Ok(meta) = std::fs::metadata(path) else {
+        return;
+    };
+    if meta.permissions().mode() & 0o077 != 0 {
+        eprintln!(
+            "warning: other users can access {0}; run `chmod 600 {0}`",
+            path.display()
+        );
+    }
+}
+
+/// Windows restricts files under the user profile through its ACLs; see `docs/THREAT_MODEL.md`.
+#[cfg(not(unix))]
+fn warn_if_shared(_: &Path) {}
 
 /// A non-empty entry password from a hidden prompt.
 fn new_password(prompt: &mut Prompter<impl BufRead>, label: &str) -> Result<SecretText> {
