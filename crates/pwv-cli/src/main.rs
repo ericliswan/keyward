@@ -27,7 +27,8 @@ fn main() -> ExitCode {
 
 /// Stops the OS writing a core file, which would contain the decrypted vault, if `pwv` crashes.
 /// Release builds abort on panic, so without this a panic could leave secrets on disk. Best
-/// effort: a failure is reported but does not stop the command.
+/// effort: a failure is reported but does not stop the command. A Linux crash handler that
+/// `core_pattern` pipes dumps to is not bound by the limit; see `docs/DESIGN.md`.
 #[cfg(unix)]
 fn disable_core_dumps() {
     // Soft and hard limit both 0, so nothing later in the process can raise it again.
@@ -36,8 +37,8 @@ fn disable_core_dumps() {
     }
 }
 
-/// Windows writes crash dumps only when Windows Error Reporting is configured to; see
-/// `docs/THREAT_MODEL.md`.
+/// Not done on Windows: Windows Error Reporting may still save a crash dump, and opting out
+/// needs `unsafe` API calls. See `docs/THREAT_MODEL.md`.
 #[cfg(not(unix))]
 fn disable_core_dumps() {}
 
