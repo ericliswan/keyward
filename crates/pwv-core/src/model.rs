@@ -85,13 +85,15 @@ impl Vault {
     /// # Errors
     /// [`Error::Serde`] if serialisation fails.
     pub fn to_json(&self) -> Result<Zeroizing<Vec<u8>>> {
-        let json = Zeroizing::new(serde_json::to_vec(self).map_err(|_| Error::Serde)?);
-        let len = json.len().next_multiple_of(PAD_BLOCK);
-        // A fresh buffer of the final size: growing `json` in place could leave an unwiped copy.
-        let mut padded = Zeroizing::new(Vec::with_capacity(len));
-        padded.extend_from_slice(&json);
-        padded.resize(len, b' ');
-        Ok(padded)
+        // Measure first, then write into a buffer of the final size: a growing `Vec` frees each
+        // smaller copy of the plaintext unwiped when it reallocates.
+        let mut counter = ByteCounter(0);
+        serde_json::to_writer(&mut counter, self).map_err(|_| Error::Serde)?;
+        let len = counter.0.next_multiple_of(PAD_BLOCK);
+        let mut json = Zeroizing::new(Vec::with_capacity(len));
+        serde_json::to_writer(&mut *json, self).map_err(|_| Error::Serde)?;
+        json.resize(len, b' ');
+        Ok(json)
     }
 
     /// Parses the JSON plaintext.
@@ -145,6 +147,20 @@ impl Vault {
     pub fn remove(&mut self, id: Uuid) -> Option<Entry> {
         let i = self.entries.iter().position(|e| e.id == id)?;
         Some(self.entries.remove(i))
+    }
+}
+
+/// An `io::Write` that keeps only the number of bytes written.
+struct ByteCounter(usize);
+
+impl std::io::Write for ByteCounter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0 += buf.len();
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
     }
 }
 
@@ -219,6 +235,9 @@ mod tests {
         for n in 0..12 {
             let json = vault.to_json().unwrap();
             assert_eq!(json.len() % PAD_BLOCK, 0, "{n} entries");
+            // The buffer was sized once and never regrown. (Freed intermediate copies can't be seen
+            // without a counting allocator, which needs `unsafe`.)
+            assert_eq!(json.capacity(), json.len(), "buffer was regrown");
             let end = json.iter().rposition(|&b| b != b' ').unwrap() + 1;
             assert!(json.len() - end < PAD_BLOCK, "more padding than needed");
             assert_eq!(json[..end], serde_json::to_vec(&vault).unwrap());
