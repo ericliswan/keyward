@@ -17,7 +17,7 @@ arboard = { version = "3.7.0", default-features = false }
 clap = { version = "4.6.7", features = ["derive", "env"] }
 ctrlc = { version = "3.5.2", features = ["termination"] }
 pwv-core = { path = "../pwv-core" }
-rpassword = "7.5.4"
+rpassword = "8.0.0"
 secrecy = "0.10.3"
 time = "0.3.55"
 zeroize = "1.9.1"
